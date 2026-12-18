@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Sign in')}"></head>
+<body>
+<main class="container td-login">
+    <div class="text-center mt-5 mb-4">
+        <h1 class="h3">TicketDesk</h1>
+        <p class="text-muted">Internal IT support desk</p>
+    </div>
+    <div class="td-card p-4">
+        <div class="alert alert-danger" role="alert" th:if="${param.error}">
+            Sign-in failed. Check your email and password, and whether the account is still active.
+        </div>
+        <div class="alert alert-success" role="alert" th:if="${param.loggedOut}">You have been signed out.</div>
+        <form th:action="@{/login}" method="post">
+            <div class="mb-3">
+                <label class="form-label" for="username">Email</label>
+                <input class="form-control" id="username" name="username" type="email" autocomplete="username" required autofocus/>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="password">Password</label>
+                <input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required/>
+            </div>
+            <button class="btn btn-primary w-100" type="submit">Sign in</button>
+        </form>
+    </div>
+    <p class="text-muted small mt-3">
+        Demo accounts: requester1@ticketdesk.local, agent1@ticketdesk.local, admin@ticketdesk.local
+        (password from the DEMO_PASSWORD setting, default TicketDesk#2026).
+    </p>
+</main>
+</body>
+</html>

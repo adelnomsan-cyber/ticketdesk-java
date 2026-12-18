@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${detail.ticket.ref})}"></head>
+<body>
+<nav th:replace="~{layout :: nav}"></nav>
+<main class="container">
+    <div th:replace="~{layout :: flash}"></div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+        <div>
+            <div class="text-muted small" th:text="${detail.ticket.ref} + ' - ' + ${detail.ticket.team.name}">TD-000000</div>
+            <h1 class="h4 mb-1" th:text="${detail.ticket.title}">Title</h1>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+            <span class="badge" th:classappend="'badge-status-' + ${detail.ticket.status}"
+                  th:text="${@fmt.statusLabel(detail.ticket.status)}">Open</span>
+            <span class="badge bg-light text-dark" th:text="${detail.ticket.priority} + ' ' + ${detail.ticket.priority.label()}">P1</span>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="td-card p-3 mb-3">
+                <h2 class="h6 text-muted text-uppercase">Description</h2>
+                <p class="td-pre mb-0" th:text="${detail.ticket.description}">Description</p>
+            </div>
+
+            <div class="td-card p-3 mb-3">
+                <h2 class="h6 text-muted text-uppercase">Timeline</h2>
+                <p class="text-muted" th:if="${#lists.isEmpty(detail.comments)}">No comments yet.</p>
+                <ul class="td-timeline mt-2" th:unless="${#lists.isEmpty(detail.comments)}">
+                    <li th:each="c : ${detail.comments}">
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <strong th:text="${c.author.displayName}">Author</strong>
+                            <span class="td-when" th:text="${@fmt.ts(c.createdAt)}">time</span>
+                            <span class="badge bg-warning text-dark" th:if="${c.visibility.name() == 'INTERNAL'}">Internal note</span>
+                        </div>
+                        <p class="td-pre mb-0 mt-1" th:text="${c.body}">Body</p>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="td-card p-3 mb-3" sec:authorize="hasAnyRole('AGENT','ADMIN')">
+                <h2 class="h6 text-muted text-uppercase">Audit trail</h2>
+                <p class="text-muted small mb-2">Assignment and status changes for this ticket.</p>
+                <ul class="td-timeline mt-2">
+                    <li th:each="event : ${detail.auditTrail}">
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <strong th:text="${event.action}">ACTION</strong>
+                            <span class="td-when" th:text="${@fmt.ts(event.createdAt)}">time</span>
+                        </div>
+                        <div class="small text-muted" th:text="${event.oldValue} + ' -> ' + ${event.newValue}">old -> new</div>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="td-card p-3">
+                <h2 class="h6 text-muted text-uppercase">Add a comment</h2>
+                <form th:action="@{/tickets/{id}/comments(id=${detail.ticket.id})}" th:object="${commentForm}" method="post">
+                    <div class="mb-2">
+                        <textarea class="form-control" th:field="*{body}" rows="4" maxlength="4000"></textarea>
+                        <div class="text-danger small" th:if="${#fields.hasErrors('body')}" th:errors="*{body}">error</div>
+                    </div>
+                    <div class="mb-2" sec:authorize="hasAnyRole('AGENT','ADMIN')">
+                        <label class="form-label small text-muted" for="visibility">Visibility</label>
+                        <select class="form-select form-select-sm" id="visibility" th:field="*{visibility}">
+                            <option th:value="PUBLIC">Public - the requester can read this</option>
+                            <option th:value="INTERNAL">Internal note - support team only</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary btn-sm" type="submit">Send comment</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="td-card p-3 mb-3">
+                <h2 class="h6 text-muted text-uppercase">Details</h2>
+                <dl class="row mb-0 small">
+                    <dt class="col-5">Requester</dt>
+                    <dd class="col-7" th:text="${detail.ticket.requester.displayName}">Requester</dd>
+                    <dt class="col-5">Assignee</dt>
+                    <dd class="col-7" th:text="${detail.ticket.assignedTo != null} ? ${detail.ticket.assignedTo.displayName} : 'unassigned'">Agent</dd>
+                    <dt class="col-5">Category</dt>
+                    <dd class="col-7" th:text="${detail.ticket.category.name}">Hardware</dd>
+                    <dt class="col-5">Created</dt>
+                    <dd class="col-7" th:text="${@fmt.ts(detail.ticket.createdAt)}">time</dd>
+                    <dt class="col-5">SLA due</dt>
+                    <dd class="col-7" th:classappend="${row.overdue} ? 'td-overdue'" th:text="${@fmt.ts(detail.ticket.dueAt)}">time</dd>
+                    <dt class="col-5">Time to due</dt>
+                    <dd class="col-7" th:classappend="${row.overdue} ? 'td-overdue'" th:text="${@fmt.dueIn(row.minutesUntilDue)}">time</dd>
+                    <dt class="col-5" th:if="${detail.ticket.resolvedAt != null}">Resolved</dt>
+                    <dd class="col-7" th:if="${detail.ticket.resolvedAt != null}" th:text="${@fmt.ts(detail.ticket.resolvedAt)}">time</dd>
+                    <dt class="col-5">Version</dt>
+                    <dd class="col-7" th:text="${detail.ticket.version}">0</dd>
+                </dl>
+            </div>
+
+            <div class="td-card p-3 mb-3" th:if="${not #lists.isEmpty(statuses)}">
+                <h2 class="h6 text-muted text-uppercase">Actions</h2>
+                <form class="d-grid gap-2 mb-2" th:each="target : ${statuses}"
+                      th:action="@{/tickets/{id}/transition(id=${detail.ticket.id})}" method="post">
+                    <input type="hidden" name="status" th:value="${target}"/>
+                    <input type="hidden" name="version" th:value="${detail.ticket.version}"/>
+                    <button class="btn btn-sm btn-outline-primary" type="submit" th:text="${@fmt.action(target)}">Action</button>
+                </form>
+                <form class="d-grid gap-2" th:if="${detail.ticket.status.name() == 'OPEN'}"
+                      sec:authorize="hasAnyRole('AGENT','ADMIN')"
+                      th:action="@{/tickets/{id}/claim(id=${detail.ticket.id})}" method="post">
+                    <button class="btn btn-sm btn-primary" type="submit">Claim this ticket</button>
+                </form>
+            </div>
+
+            <div class="td-card p-3" sec:authorize="hasRole('ADMIN')" th:if="${agents != null}">
+                <h2 class="h6 text-muted text-uppercase">Assign to agent</h2>
+                <form th:action="@{/tickets/{id}/assign(id=${detail.ticket.id})}" method="post">
+                    <select class="form-select form-select-sm mb-2" name="agentId" required>
+                        <option value="">Choose an agent</option>
+                        <option th:each="agent : ${agents}" th:value="${agent.id}" th:text="${agent.displayName}">Agent</option>
+                    </select>
+                    <button class="btn btn-sm btn-outline-secondary" type="submit">Assign</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <footer th:replace="~{layout :: footer}"></footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Accounts')}"></head>
+<body>
+<nav th:replace="~{layout :: nav}"></nav>
+<main class="container">
+    <div th:replace="~{layout :: flash}"></div>
+    <h1 class="h4 mb-3">Accounts</h1>
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="td-card p-3">
+                <table class="table table-sm td-table-compact align-middle mb-0">
+                    <thead>
+                    <tr><th>Name</th><th>Email</th><th>Role</th><th>Teams</th><th>State</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="user : ${users}">
+                        <td th:text="${user.displayName}">Name</td>
+                        <td th:text="${user.email}">email</td>
+                        <td>
+                            <form class="d-flex gap-1" th:action="@{/admin/users/{id}/role(id=${user.id})}" method="post">
+                                <select class="form-select form-select-sm" name="role">
+                                    <option th:each="r : ${roles}" th:value="${r}" th:text="${r}" th:selected="${user.role == r}">AGENT</option>
+                                </select>
+                                <button class="btn btn-sm btn-outline-secondary" type="submit">Set</button>
+                            </form>
+                        </td>
+                        <td>
+                            <form class="d-flex gap-1 flex-wrap" th:action="@{/admin/users/{id}/teams(id=${user.id})}" method="post">
+                                <select class="form-select form-select-sm" name="teamIds" multiple size="1">
+                                    <option th:each="team : ${teams}" th:value="${team.id}" th:text="${team.name}">Team</option>
+                                </select>
+                                <button class="btn btn-sm btn-outline-secondary" type="submit">Save</button>
+                            </form>
+                            <div class="small text-muted" th:text="${teamNames.get(user.id)}">-</div>
+                        </td>
+                        <td>
+                            <span class="badge bg-success" th:if="${user.active}">active</span>
+                            <span class="badge bg-secondary" th:unless="${user.active}">disabled</span>
+                        </td>
+                        <td>
+                            <form th:action="@{/admin/users/{id}/status(id=${user.id})}" method="post">
+                                <input type="hidden" name="active" th:value="${!user.active}"/>
+                                <button class="btn btn-sm btn-outline-danger" type="submit"
+                                        th:text="${user.active} ? 'Disable' : 'Enable'">Disable</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="td-card p-3">
+                <h2 class="h6 text-muted text-uppercase">Create account</h2>
+                <form th:action="@{/admin/users}" th:object="${form}" method="post">
+                    <div class="mb-2">
+                        <label class="form-label small" for="email">Email</label>
+                        <input class="form-control form-control-sm" id="email" th:field="*{email}" type="email"/>
+                        <div class="text-danger small" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">error</div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small" for="displayName">Display name</label>
+                        <input class="form-control form-control-sm" id="displayName" th:field="*{displayName}" type="text"/>
+                        <div class="text-danger small" th:if="${#fields.hasErrors('displayName')}" th:errors="*{displayName}">error</div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small" for="role">Role</label>
+                        <select class="form-select form-select-sm" id="role" th:field="*{role}">
+                            <option th:each="r : ${roles}" th:value="${r}" th:text="${r}">AGENT</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small" for="password">Initial password</label>
+                        <input class="form-control form-control-sm" id="password" th:field="*{password}" type="password" autocomplete="new-password"/>
+                        <div class="text-danger small" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">error</div>
+                    </div>
+                    <button class="btn btn-primary btn-sm" type="submit">Create</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <footer th:replace="~{layout :: footer}"></footer>
+</main>
+</body>
+</html>

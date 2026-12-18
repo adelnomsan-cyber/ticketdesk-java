@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Categories')}"></head>
+<body>
+<nav th:replace="~{layout :: nav}"></nav>
+<main class="container">
+    <div th:replace="~{layout :: flash}"></div>
+    <h1 class="h4 mb-3">Categories</h1>
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="td-card p-3">
+                <table class="table table-sm td-table-compact align-middle mb-0">
+                    <thead><tr><th>Name</th><th>State</th><th>Action</th></tr></thead>
+                    <tbody>
+                    <tr th:each="category : ${categories}">
+                        <td th:text="${category.name}">Hardware</td>
+                        <td>
+                            <span class="badge bg-success" th:if="${category.active}">active</span>
+                            <span class="badge bg-secondary" th:unless="${category.active}">inactive</span>
+                        </td>
+                        <td>
+                            <form th:action="@{/admin/categories/{id}/status(id=${category.id})}" method="post">
+                                <input type="hidden" name="active" th:value="${!category.active}"/>
+                                <button class="btn btn-sm btn-outline-secondary" type="submit"
+                                        th:text="${category.active} ? 'Deactivate' : 'Activate'">Deactivate</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="td-card p-3">
+                <h2 class="h6 text-muted text-uppercase">New category</h2>
+                <form th:action="@{/admin/categories}" th:object="${form}" method="post">
+                    <div class="mb-2">
+                        <label class="form-label small" for="name">Name</label>
+                        <input class="form-control form-control-sm" id="name" th:field="*{name}" type="text"/>
+                        <div class="text-danger small" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">error</div>
+                    </div>
+                    <button class="btn btn-primary btn-sm" type="submit">Create</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <footer th:replace="~{layout :: footer}"></footer>
+</main>
+</body>
+</html>

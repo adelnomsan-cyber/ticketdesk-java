@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('My tickets')}"></head>
+<body>
+<nav th:replace="~{layout :: nav}"></nav>
+<main class="container">
+    <div th:replace="~{layout :: flash}"></div>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h4 mb-0">My tickets</h1>
+        <a class="btn btn-primary" th:href="@{/tickets/new}">New ticket</a>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="td-card td-metric p-3">
+                <div class="text-muted small">Open</div>
+                <div class="h3 mb-0" th:text="${openCount}">0</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="td-card td-metric is-success p-3">
+                <div class="text-muted small">Resolved, waiting for your confirmation</div>
+                <div class="h3 mb-0" th:text="${resolvedCount}">0</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="td-card td-metric p-3">
+                <div class="text-muted small">Closed</div>
+                <div class="h3 mb-0" th:text="${closedCount}">0</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="td-card p-3">
+        <h2 class="h6 text-muted text-uppercase">Recent tickets</h2>
+        <p class="text-muted" th:if="${#lists.isEmpty(tickets)}">You have not created a ticket yet.</p>
+        <table class="table table-sm td-table-compact mb-0" th:unless="${#lists.isEmpty(tickets)}">
+            <thead>
+            <tr><th>Reference</th><th>Title</th><th>Status</th><th>Priority</th><th>Due (UTC)</th><th>Created (UTC)</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="row : ${tickets}">
+                <td><a th:href="@{/tickets/{id}(id=${row.ticket.id})}" th:text="${row.ticket.ref}">TD-000000</a></td>
+                <td th:text="${row.ticket.title}">Title</td>
+                <td><span class="badge" th:classappend="'badge-status-' + ${row.ticket.status}" th:text="${row.ticket.status}">OPEN</span></td>
+                <td th:text="${row.ticket.priority}">P3</td>
+                <td th:classappend="${row.overdue} ? 'td-overdue'" th:text="${@fmt.ts(row.ticket.dueAt)}">due</td>
+                <td th:text="${@fmt.ts(row.ticket.createdAt)}">created</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <footer th:replace="~{layout :: footer}"></footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Not found')}"></head>
+<body>
+<nav th:replace="~{layout :: nav}"></nav>
+<main class="container">
+    <div class="td-card p-4">
+        <div class="text-muted small">HTTP 404</div>
+        <h1 class="h4">Not found</h1>
+        <p class="mb-3">This page or ticket does not exist, or you do not have access to it.</p>
+        <a class="btn btn-sm btn-outline-secondary" th:href="@{/}">Back to start</a>
+    </div>
+</main>
+</body>
+</html>

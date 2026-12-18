@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title th:text="${title} + ' - TicketDesk'">TicketDesk</title>
+    <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<nav th:fragment="nav" class="navbar navbar-expand navbar-dark td-navbar mb-4">
+    <div class="container">
+        <a class="navbar-brand" th:href="@{/}">TicketDesk</a>
+        <ul class="navbar-nav me-auto">
+            <li class="nav-item" sec:authorize="hasRole('REQUESTER')">
+                <a class="nav-link" th:href="@{/dashboard}">My tickets</a>
+            </li>
+            <li class="nav-item" sec:authorize="hasRole('REQUESTER')">
+                <a class="nav-link" th:href="@{/tickets/new}">New ticket</a>
+            </li>
+            <li class="nav-item" sec:authorize="hasAnyRole('AGENT','ADMIN')">
+                <a class="nav-link" th:href="@{/agent/queue}">Queue</a>
+            </li>
+            <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                <a class="nav-link" th:href="@{/admin/reports}">SLA report</a>
+            </li>
+            <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                <a class="nav-link" th:href="@{/admin/users}">Accounts</a>
+            </li>
+            <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                <a class="nav-link" th:href="@{/admin/categories}">Categories</a>
+            </li>
+            <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                <a class="nav-link" th:href="@{/admin/audit}">Audit</a>
+            </li>
+        </ul>
+        <form class="d-flex align-items-center gap-3" th:action="@{/logout}" method="post">
+            <span class="navbar-text small" sec:authentication="name">user</span>
+            <button class="btn btn-sm btn-outline-light" type="submit">Log out</button>
+        </form>
+    </div>
+</nav>
+
+<div th:fragment="flash">
+    <div class="alert alert-success" role="alert" th:if="${message}" th:text="${message}"></div>
+    <div class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}"></div>
+</div>
+
+<footer th:fragment="footer" class="td-footer text-center py-4">
+    TicketDesk MVP - synthetic demo data, no real customer information.
+</footer>
+</body>
+</html>

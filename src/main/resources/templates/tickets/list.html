@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${queueMode} ? 'Queue' : 'Tickets')}"></head>
+<body>
+<nav th:replace="~{layout :: nav}"></nav>
+<main class="container">
+    <div th:replace="~{layout :: flash}"></div>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h4 mb-0" th:text="${queueMode} ? 'Support queue' : 'Tickets'">Tickets</h1>
+        <a class="btn btn-primary" sec:authorize="hasRole('REQUESTER')" th:href="@{/tickets/new}">New ticket</a>
+    </div>
+
+    <form class="row g-2 align-items-end mb-3" method="get"
+          th:action="${queueMode} ? @{/agent/queue} : @{/tickets}">
+        <div class="col-sm-4">
+            <label class="form-label small text-muted" for="q">Search</label>
+            <input class="form-control form-control-sm" id="q" name="q" type="search" th:value="${filter.query}" placeholder="reference or title"/>
+        </div>
+        <div class="col-sm-3">
+            <label class="form-label small text-muted" for="status">Status</label>
+            <select class="form-select form-select-sm" id="status" name="status">
+                <option value="">All</option>
+                <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}" th:selected="${filter.status == s}">OPEN</option>
+            </select>
+        </div>
+        <div class="col-sm-3">
+            <label class="form-label small text-muted" for="priority">Priority</label>
+            <select class="form-select form-select-sm" id="priority" name="priority">
+                <option value="">All</option>
+                <option th:each="p : ${priorities}" th:value="${p}" th:text="${p} + ' - ' + ${p.label()}" th:selected="${filter.priority == p}">P1</option>
+            </select>
+        </div>
+        <div class="col-sm-2">
+            <button class="btn btn-outline-secondary btn-sm w-100" type="submit">Filter</button>
+        </div>
+    </form>
+
+    <div class="td-card p-3">
+        <p class="text-muted mb-0" th:if="${page.totalElements == 0}">No tickets match this filter.</p>
+        <table class="table table-sm td-table-compact mb-0" th:unless="${page.totalElements == 0}">
+            <thead>
+            <tr>
+                <th>Reference</th><th>Title</th><th>Requester</th><th>Assignee</th>
+                <th>Status</th><th>Priority</th><th>Due (UTC)</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="row : ${rows}">
+                <td><a th:href="@{/tickets/{id}(id=${row.ticket.id})}" th:text="${row.ticket.ref}">TD-000000</a></td>
+                <td th:text="${row.ticket.title}">Title</td>
+                <td th:text="${row.ticket.requester.displayName}">Requester</td>
+                <td th:text="${row.ticket.assignedTo != null} ? ${row.ticket.assignedTo.displayName} : 'unassigned'">Agent</td>
+                <td><span class="badge" th:classappend="'badge-status-' + ${row.ticket.status}" th:text="${row.ticket.status}">OPEN</span></td>
+                <td th:text="${row.ticket.priority}">P3</td>
+                <td th:classappend="${row.overdue} ? 'td-overdue'" th:text="${@fmt.ts(row.ticket.dueAt)}">due</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <nav class="mt-3" th:if="${page.totalPages > 1}">
+        <ul class="pagination pagination-sm">
+            <li class="page-item" th:classappend="${page.first} ? 'disabled'">
+                <a class="page-link" th:with="base=${queueMode} ? '/agent/queue' : '/tickets'"
+                   th:href="@{${base}(page=${page.number - 1}, status=${filter.status}, priority=${filter.priority}, q=${filter.query})}">Previous</a>
+            </li>
+            <li class="page-item disabled">
+                <span class="page-link" th:text="'Page ' + (${page.number} + 1) + ' of ' + ${page.totalPages}">1 of 1</span>
+            </li>
+            <li class="page-item" th:classappend="${page.last} ? 'disabled'">
+                <a class="page-link" th:with="base=${queueMode} ? '/agent/queue' : '/tickets'"
+                   th:href="@{${base}(page=${page.number + 1}, status=${filter.status}, priority=${filter.priority}, q=${filter.query})}">Next</a>
+            </li>
+        </ul>
+    </nav>
+    <footer th:replace="~{layout :: footer}"></footer>
+</main>
+</body>
+</html>

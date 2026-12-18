@@ -1,0 +1,33 @@
+:root { --td-border: #dee2e6; }
+
+body { background-color: #f7f8fa; }
+
+.td-navbar { background-color: #1f2a37; }
+
+.td-card { background: #fff; border: 1px solid var(--td-border); border-radius: .5rem; }
+
+.td-metric { border-left: 4px solid #0d6efd; }
+.td-metric.is-danger { border-left-color: #dc3545; }
+.td-metric.is-success { border-left-color: #198754; }
+
+.td-timeline { list-style: none; margin: 0; padding: 0; }
+.td-timeline > li { border-left: 3px solid var(--td-border); padding: 0 0 1rem 1rem; margin-left: .5rem; }
+.td-timeline > li:last-child { padding-bottom: 0; }
+.td-timeline .td-when { color: #6c757d; font-size: .8125rem; }
+
+.td-note-internal { background: #fff8e1; border: 1px solid #ffe08a; }
+
+.badge-status-OPEN { background-color: #0d6efd; }
+.badge-status-IN_PROGRESS { background-color: #fd7e14; }
+.badge-status-RESOLVED { background-color: #198754; }
+.badge-status-CLOSED { background-color: #6c757d; }
+
+.td-table-compact td, .td-table-compact th { padding: .5rem .6rem; vertical-align: middle; }
+
+.td-overdue { color: #b02a37; font-weight: 600; }
+
+footer.td-footer { color: #6c757d; font-size: .875rem; }
+
+.td-pre { white-space: pre-wrap; }
+
+.td-login { max-width: 26rem; }

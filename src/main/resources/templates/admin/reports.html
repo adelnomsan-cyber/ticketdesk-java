@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('SLA report')}"></head>
+<body>
+<nav th:replace="~{layout :: nav}"></nav>
+<main class="container">
+    <div th:replace="~{layout :: flash}"></div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h1 class="h4 mb-0">SLA report</h1>
+        <div class="d-flex gap-2">
+            <form class="d-flex gap-2 align-items-end" method="get" th:action="@{/admin/reports}">
+                <div>
+                    <label class="form-label small text-muted mb-0" for="windowDays">Resolution window (days)</label>
+                    <input class="form-control form-control-sm" id="windowDays" name="windowDays" type="number" min="1" max="365" th:value="${windowDays}"/>
+                </div>
+                <button class="btn btn-sm btn-outline-secondary" type="submit">Apply</button>
+            </form>
+            <a class="btn btn-sm btn-outline-primary align-self-end"
+               th:href="@{/admin/reports/export.csv(windowDays=${windowDays}, team=${teamId})}">Export CSV</a>
+        </div>
+    </div>
+
+    <p class="text-muted small">
+        Generated <span th:text="${@fmt.ts(summary.generatedAt)}">now</span>. Overdue means the SLA deadline has
+        passed and the ticket is still open. Median resolution time uses tickets resolved since
+        <span th:text="${@fmt.ts(summary.resolutionWindowStart)}">from</span>.
+    </p>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="td-card td-metric p-3">
+                <div class="text-muted small">Open tickets (OPEN + IN_PROGRESS)</div>
+                <div class="h3 mb-0" th:text="${summary.openTotal}">0</div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="td-card td-metric is-danger p-3">
+                <div class="text-muted small">Overdue tickets</div>
+                <div class="h3 mb-0" th:text="${summary.overdueTotal}">0</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="td-card p-3">
+        <h2 class="h6 text-muted text-uppercase">By priority</h2>
+        <table class="table table-sm td-table-compact mb-0">
+            <thead>
+            <tr><th>Priority</th><th>SLA</th><th>Open</th><th>Overdue</th><th>Resolved in window</th><th>Median resolution</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="metric : ${summary.byPriority}">
+                <td th:text="${metric.priority} + ' - ' + ${metric.priority.label()}">P1</td>
+                <td th:text="${metric.priority.sla().toHours()} + ' h'">4 h</td>
+                <td th:text="${metric.open}">0</td>
+                <td th:classappend="${metric.overdue > 0} ? 'td-overdue'" th:text="${metric.overdue}">0</td>
+                <td th:text="${metric.resolved}">0</td>
+                <td th:text="${@fmt.minutes(metric.medianResolutionMinutes)}">n/a</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <footer th:replace="~{layout :: footer}"></footer>
+</main>
+</body>
+</html>

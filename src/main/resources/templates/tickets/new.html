@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('New ticket')}"></head>
+<body>
+<nav th:replace="~{layout :: nav}"></nav>
+<main class="container">
+    <h1 class="h4 mb-3">New ticket</h1>
+    <div class="td-card p-4">
+        <form th:action="@{/tickets}" th:object="${form}" method="post">
+            <div class="mb-3">
+                <label class="form-label" for="title">Title</label>
+                <input class="form-control" id="title" th:field="*{title}" type="text" maxlength="160"/>
+                <div class="text-danger small" th:if="${#fields.hasErrors('title')}" th:errors="*{title}">error</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="description">Description</label>
+                <textarea class="form-control" id="description" th:field="*{description}" rows="6" maxlength="5000"></textarea>
+                <div class="text-danger small" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">error</div>
+            </div>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label class="form-label" for="categoryId">Category</label>
+                    <select class="form-select" id="categoryId" th:field="*{categoryId}">
+                        <option value="">Choose a category</option>
+                        <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}">Hardware</option>
+                    </select>
+                    <div class="text-danger small" th:if="${#fields.hasErrors('categoryId')}" th:errors="*{categoryId}">error</div>
+                </div>
+                <div class="col-sm-6">
+                    <label class="form-label" for="priority">Priority</label>
+                    <select class="form-select" id="priority" th:field="*{priority}">
+                        <option value="">Choose a priority</option>
+                        <option th:each="p : ${priorities}" th:value="${p}"
+                                th:text="${p} + ' - ' + ${p.label()} + ' (' + ${p.sla().toHours()} + ' h SLA)'">P1</option>
+                    </select>
+                    <div class="text-danger small" th:if="${#fields.hasErrors('priority')}" th:errors="*{priority}">error</div>
+                </div>
+            </div>
+            <div class="mt-4 d-flex gap-2">
+                <button class="btn btn-primary" type="submit">Create ticket</button>
+                <a class="btn btn-outline-secondary" th:href="@{/dashboard}">Cancel</a>
+            </div>
+        </form>
+    </div>
+    <footer th:replace="~{layout :: footer}"></footer>
+</main>
+</body>
+</html>

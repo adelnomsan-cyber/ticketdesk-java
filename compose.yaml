@@ -1,0 +1,41 @@
+# One command start: docker compose up --build
+# The application waits for PostgreSQL, runs the Flyway migrations and seeds the demo data.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-ticketdesk}
+      POSTGRES_USER: ${DB_USER:-ticketdesk}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-ticketdesk}
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-ticketdesk} -d ${DB_NAME:-ticketdesk}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-ticketdesk}
+      DB_USER: ${DB_USER:-ticketdesk}
+      DB_PASSWORD: ${DB_PASSWORD:-ticketdesk}
+      DEMO_SEED: ${DEMO_SEED:-true}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-TicketDesk#2026}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  db-data:

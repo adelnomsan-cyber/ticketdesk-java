@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Access denied')}"></head>
+<body>
+<nav th:replace="~{layout :: nav}"></nav>
+<main class="container">
+    <div class="td-card p-4">
+        <div class="text-muted small">HTTP 403</div>
+        <h1 class="h4">Access denied</h1>
+        <p class="mb-3">Your role does not allow this action.</p>
+        <a class="btn btn-sm btn-outline-secondary" th:href="@{/}">Back to start</a>
+    </div>
+</main>
+</body>
+</html>

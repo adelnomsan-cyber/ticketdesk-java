@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TicketDesk - secure IT support desk (Java, Spring Boot, PostgreSQL)</title>
+<meta name="description" content="Walkthrough of TicketDesk, a secure IT service desk MVP built with Java, Spring Boot and PostgreSQL: role-based access, ticket workflow, SLA reporting and audit trail.">
+<style>
+  :root { --ink:#1f2a37; --muted:#5c6b7a; --line:#e3e7ec; --accent:#0d6efd; --bg:#f7f8fa; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+         color:var(--ink); background:var(--bg); line-height:1.6; }
+  header { background:var(--ink); color:#fff; padding:2.5rem 1.25rem; }
+  header h1 { margin:0 0 .4rem; font-size:1.7rem; }
+  header p { margin:0; color:#c8d1db; }
+  main { max-width:60rem; margin:0 auto; padding:1.5rem 1.25rem 4rem; }
+  section { background:#fff; border:1px solid var(--line); border-radius:.6rem; padding:1.25rem 1.4rem; margin:1.25rem 0; }
+  h2 { font-size:1.15rem; margin:0 0 .75rem; }
+  p, li { color:var(--ink); }
+  .muted { color:var(--muted); }
+  code { background:#eef1f5; padding:.1rem .35rem; border-radius:.25rem; font-size:.9em; }
+  pre { background:#1f2a37; color:#e6edf3; padding:.9rem 1rem; border-radius:.5rem; overflow-x:auto; font-size:.85rem; }
+  table { width:100%; border-collapse:collapse; font-size:.93rem; }
+  th, td { text-align:left; padding:.45rem .5rem; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  figure { margin:1.25rem 0; }
+  figure img { width:100%; height:auto; border:1px solid var(--line); border-radius:.5rem; display:block; }
+  figcaption { color:var(--muted); font-size:.85rem; margin-top:.4rem; }
+  .badge { display:inline-block; background:#e7f0ff; color:#0b4fbe; border-radius:999px; padding:.1rem .6rem; font-size:.8rem; margin-right:.35rem; }
+  .note { border-left:4px solid var(--accent); padding:.6rem .9rem; background:#f2f6ff; border-radius:.3rem; }
+  a { color:var(--accent); }
+  footer { color:var(--muted); font-size:.85rem; text-align:center; padding:1rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>TicketDesk</h1>
+  <p>Secure internal IT service desk - Java 21, Spring Boot 3.5, PostgreSQL 16, Flyway, Thymeleaf</p>
+</header>
+<main>
+
+<section>
+  <h2>What this page is</h2>
+  <p>
+    TicketDesk is a portfolio project: employees raise IT support requests, the support team claims and resolves
+    them, administrators manage accounts, categories and SLA reporting. This page is a static walkthrough of the
+    running application, with the screenshots, the architecture and the commands to run it yourself.
+  </p>
+  <p class="note">
+    The application itself is not hosted publicly. A Spring Boot service with PostgreSQL needs a server that this
+    portfolio project does not pay for, so the running instance is local: <code>docker compose up --build</code>,
+    then open <code>http://localhost:8080</code>. Everything below was captured from that local instance.
+  </p>
+  <p>
+    <span class="badge">28 of 28 tests passing</span>
+    <span class="badge">MIT license</span>
+    <span class="badge">no real customer data</span>
+  </p>
+  <p><a href="https://github.com/adelnomsan-cyber/ticketdesk-java">Source code on GitHub</a> -
+     <a href="https://github.com/adelnomsan-cyber/ticketdesk-java/blob/main/README.de.md">Deutsche Zusammenfassung</a></p>
+</section>
+
+<section>
+  <h2>Roles and workflow</h2>
+  <table>
+    <tr><th>Role</th><th>May do</th></tr>
+    <tr><td>Requester</td><td>create tickets, read and comment on their own tickets, close a resolved ticket, reopen it within seven days</td></tr>
+    <tr><td>Agent</td><td>see the tickets of their team, claim an open ticket, comment (public or internal note), resolve, close</td></tr>
+    <tr><td>Admin</td><td>create, disable and re-role accounts, manage categories, reassign tickets inside the team, read the SLA report, export CSV, read the audit trail</td></tr>
+  </table>
+  <p><code>OPEN -&gt; IN_PROGRESS -&gt; RESOLVED -&gt; CLOSED</code>, plus <code>RESOLVED -&gt; OPEN</code> for the requester
+     inside seven days. <code>OPEN -&gt; CLOSED</code> is never allowed. SLA budgets are calendar hours:
+     P1 4 h, P2 24 h, P3 72 h, P4 168 h, always reported in UTC.</p>
+</section>
+
+<section>
+  <h2>Architecture</h2>
+  <pre>Browser -> Spring Security (session, CSRF) -> Spring MVC controller
+        -> service layer (authorization, workflow)
+        -> TicketPolicy / SlaPolicy (pure rules, injected Clock)
+        -> Spring Data JPA -> PostgreSQL 16
+        -> AuditService (same transaction)</pre>
+  <p class="muted">
+    Authorization is decided in the service, never in a template. A hidden ticket answers 404, not 403. Claims are
+    one conditional UPDATE, so of two simultaneous claims exactly one wins and the other gets a conflict page.
+    Status changes use optimistic locking, and the audit entry is written in the same transaction as the change.
+  </p>
+</section>
+
+<section>
+  <h2>Screens</h2>
+  <figure>
+    <img src="screenshots/01-login.png" alt="Login page of TicketDesk" loading="lazy">
+    <figcaption>Login. Demo accounts are documented in the README; the password comes from <code>DEMO_PASSWORD</code>.</figcaption>
+  </figure>
+  <figure>
+    <img src="screenshots/02-requester-dashboard.png" alt="Requester dashboard with open, resolved and closed counts" loading="lazy">
+    <figcaption>Requester dashboard: open, resolved and closed tickets, with the SLA deadline per ticket.</figcaption>
+  </figure>
+  <figure>
+    <img src="screenshots/03-requester-new-ticket.png" alt="Ticket form with title, description, category and priority" loading="lazy">
+    <figcaption>New ticket. The reference, the timestamps and the SLA deadline are generated on the server.</figcaption>
+  </figure>
+  <figure>
+    <img src="screenshots/04-ticket-detail-requester.png" alt="Ticket detail seen by the requester" loading="lazy">
+    <figcaption>Requester view: timeline with public comments only. Internal notes are filtered out in the query.</figcaption>
+  </figure>
+  <figure>
+    <img src="screenshots/06-agent-queue.png" alt="Support queue with status, priority and due date" loading="lazy">
+    <figcaption>Support queue: team tickets with status, priority and due date; overdue tickets are marked in red.</figcaption>
+  </figure>
+  <figure>
+    <img src="screenshots/07-ticket-detail-agent.png" alt="Ticket detail seen by an agent, with internal note and audit trail" loading="lazy">
+    <figcaption>Agent view: internal note marked as such, audit trail, and the actions the policy allows right now.</figcaption>
+  </figure>
+  <figure>
+    <img src="screenshots/08-admin-sla-report.png" alt="SLA report with open, overdue and median resolution time per priority" loading="lazy">
+    <figcaption>SLA report: open and overdue counts plus median resolution time per priority, computed against the server clock.</figcaption>
+  </figure>
+  <figure>
+    <img src="screenshots/09-admin-accounts.png" alt="Account administration with roles, teams and disable action" loading="lazy">
+    <figcaption>Accounts: create, change role, set team membership, disable. Disabling ends an open session immediately.</figcaption>
+  </figure>
+  <figure>
+    <img src="screenshots/10-admin-audit.png" alt="Audit trail of status, assignment and role changes" loading="lazy">
+    <figcaption>Audit trail: assignment, status and role changes with actor and before/after state.</figcaption>
+  </figure>
+  <figure>
+    <img src="screenshots/11-admin-categories.png" alt="Category administration" loading="lazy">
+    <figcaption>Categories: add or deactivate; only active categories appear on the ticket form.</figcaption>
+  </figure>
+  <figure>
+    <img src="screenshots/05-requester-dashboard-mobile.png" alt="Requester dashboard on a phone-sized screen" loading="lazy">
+    <figcaption>The same pages at phone width. Plain Bootstrap without JavaScript, so it works on a small screen.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Run it yourself</h2>
+  <p>Requirements: Docker, or JDK 21 with a PostgreSQL 16 instance.</p>
+  <pre>git clone https://github.com/adelnomsan-cyber/ticketdesk-java.git
+cd ticketdesk-java
+docker compose up --build      # http://localhost:8080</pre>
+  <p class="muted">Demo accounts: <code>requester1@ticketdesk.local</code>, <code>agent1@ticketdesk.local</code>,
+     <code>admin@ticketdesk.local</code> - password <code>TicketDesk#2026</code> unless <code>DEMO_PASSWORD</code>
+     says otherwise. The seeder creates synthetic tickets, comments and audit entries only; no real data.</p>
+  <h2>Tests</h2>
+  <pre>./mvnw verify     # 28 tests, real PostgreSQL (Testcontainers, or embedded PostgreSQL without Docker)</pre>
+  <table>
+    <tr><th>Acceptance test</th><th>Proves</th></tr>
+    <tr><td>TD-A1</td><td>a requester cannot read a foreign ticket or an internal note, even by URL</td></tr>
+    <tr><td>TD-A2</td><td>two simultaneous claims: exactly one succeeds, one conflict, one audit entry</td></tr>
+    <tr><td>TD-A3</td><td>invalid transition or stale version rejected, no partial audit entry</td></tr>
+    <tr><td>TD-A4</td><td>SLA deadlines and overdue counts follow the injected clock; reopen policy enforced</td></tr>
+    <tr><td>TD-A5</td><td>missing CSRF token rejected, disabled account loses access immediately</td></tr>
+    <tr><td>TD-A6</td><td>clean migration, seed, login and ticket resolution end to end</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>Limitations</h2>
+  <ul>
+    <li>No e-mail notifications, no attachments, no REST API.</li>
+    <li>One support team per ticket (configured), not per category; an admin can reassign inside the team.</li>
+    <li>Calendar-hour SLA only; no business hours, holidays or per-team time zones.</li>
+    <li>Sessions live in memory, so the application runs as a single instance.</li>
+    <li>No public hosted instance; the local Compose start is the supported way to run it.</li>
+  </ul>
+  <p class="muted">
+    Built as an AI-assisted implementation for a portfolio, directed and reviewed by Adel Mohamed Eid. MIT license.
+    Decisions and threat model live in the repository: <code>docs/adr/</code>, <code>docs/threat-model.md</code>,
+    <code>docs/test-report.md</code>.
+  </p>
+</section>
+
+</main>
+<footer>TicketDesk - portfolio project, synthetic data only</footer>
+</body>
+</html>
