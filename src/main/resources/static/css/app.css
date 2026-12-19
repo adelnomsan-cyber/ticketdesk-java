@@ -30,4 +30,7 @@ footer.td-footer { color: #6c757d; font-size: .875rem; }
 
 .td-pre { white-space: pre-wrap; }
 
+.td-file-input { max-width: 20rem; }
+.td-attachment-list a { word-break: break-all; }
+
 .td-login { max-width: 26rem; }

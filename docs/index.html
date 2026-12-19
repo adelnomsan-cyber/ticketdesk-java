@@ -52,7 +52,7 @@
     then open <code>http://localhost:8080</code>. Everything below was captured from that local instance.
   </p>
   <p>
-    <span class="badge">28 of 28 tests passing</span>
+    <span class="badge">37 of 37 tests passing</span>
     <span class="badge">MIT license</span>
     <span class="badge">no real customer data</span>
   </p>
@@ -68,6 +68,8 @@
     <tr><td>Agent</td><td>see the tickets of their team, claim an open ticket, comment (public or internal note), resolve, close</td></tr>
     <tr><td>Admin</td><td>create, disable and re-role accounts, manage categories, reassign tickets inside the team, read the SLA report, export CSV, read the audit trail</td></tr>
   </table>
+  <p>Every role can attach a file to a ticket it may read: a screenshot, a log, a PDF or a ZIP, up to 10 MB and
+     five files per ticket.</p>
   <p><code>OPEN -&gt; IN_PROGRESS -&gt; RESOLVED -&gt; CLOSED</code>, plus <code>RESOLVED -&gt; OPEN</code> for the requester
      inside seven days. <code>OPEN -&gt; CLOSED</code> is never allowed. SLA budgets are calendar hours:
      P1 4 h, P2 24 h, P3 72 h, P4 168 h, always reported in UTC.</p>
@@ -114,6 +116,11 @@
     <figcaption>Agent view: internal note marked as such, audit trail, and the actions the policy allows right now.</figcaption>
   </figure>
   <figure>
+    <img src="screenshots/12-ticket-detail-attachments.png" alt="Ticket detail with an attached screenshot and the upload form" loading="lazy">
+    <figcaption>Attachments: a screenshot, a log file or a PDF rides on the ticket. The type is checked against the
+      file's own bytes, not against the name the browser sends, and only people who may read the ticket can open it.</figcaption>
+  </figure>
+  <figure>
     <img src="screenshots/08-admin-sla-report.png" alt="SLA report with open, overdue and median resolution time per priority" loading="lazy">
     <figcaption>SLA report: open and overdue counts plus median resolution time per priority, computed against the server clock.</figcaption>
   </figure>
@@ -145,7 +152,7 @@ docker compose up --build      # http://localhost:8080</pre>
      <code>admin@ticketdesk.local</code> - password <code>TicketDesk#2026</code> unless <code>DEMO_PASSWORD</code>
      says otherwise. The seeder creates synthetic tickets, comments and audit entries only; no real data.</p>
   <h2>Tests</h2>
-  <pre>./mvnw verify     # 28 tests, real PostgreSQL (Testcontainers, or embedded PostgreSQL without Docker)</pre>
+  <pre>./mvnw verify     # 37 tests, real PostgreSQL (Testcontainers, or embedded PostgreSQL without Docker)</pre>
   <table>
     <tr><th>Acceptance test</th><th>Proves</th></tr>
     <tr><td>TD-A1</td><td>a requester cannot read a foreign ticket or an internal note, even by URL</td></tr>
@@ -154,13 +161,15 @@ docker compose up --build      # http://localhost:8080</pre>
     <tr><td>TD-A4</td><td>SLA deadlines and overdue counts follow the injected clock; reopen policy enforced</td></tr>
     <tr><td>TD-A5</td><td>missing CSRF token rejected, disabled account loses access immediately</td></tr>
     <tr><td>TD-A6</td><td>clean migration, seed, login and ticket resolution end to end</td></tr>
+    <tr><td>TD-A7</td><td>attachments: upload and download, a foreign ticket answers 404, an executable renamed to .png is refused, a path in the file name cannot escape, 10 MB and 5-file limits hold</td></tr>
   </table>
 </section>
 
 <section>
   <h2>Limitations</h2>
   <ul>
-    <li>No e-mail notifications, no attachments, no REST API.</li>
+    <li>No e-mail notifications and no REST API.</li>
+    <li>Attachments live on the instance's local disk and are not virus-scanned.</li>
     <li>One support team per ticket (configured), not per category; an admin can reassign inside the team.</li>
     <li>Calendar-hour SLA only; no business hours, holidays or per-team time zones.</li>
     <li>Sessions live in memory, so the application runs as a single instance.</li>

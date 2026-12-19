@@ -26,7 +26,7 @@ workflow rules, concurrency and automated tests.
 
 ![Requester dashboard](docs/screenshots/02-requester-dashboard.png)
 
-The full walkthrough with eleven screenshots (login, requester dashboard, ticket form, ticket detail for a
+The full walkthrough with twelve screenshots (login, requester dashboard, ticket form, ticket detail for a
 requester and for an agent, agent queue, SLA report, accounts, audit, categories, mobile view) is the static
 site in [`docs/index.html`](docs/index.html), published at
 https://adelnomsan-cyber.github.io/ticketdesk-java/. All screenshots come from the running application with
@@ -52,13 +52,14 @@ Demo accounts (password from `DEMO_PASSWORD`, default `TicketDesk#2026`):
 | TD-03 | Assignment, status changes, public comments and private agent notes; requesters never see internal notes | `tickets/service/TicketService`, `tickets/persistence/CommentRepository` |
 | TD-04 | SLA dashboard: open count, overdue count, median resolution time per priority, deadlines in UTC | `reports/` |
 | TD-05 | Audit record of assignment, status and role changes; CSV export restricted to administrators | `audit/`, `reports/web/ReportController` |
+| TD-06 | Attachments on a ticket: screenshots, logs, PDFs and ZIPs, type-checked by their bytes, readable only by people who may read the ticket | `tickets/service/AttachmentService`, `tickets/web/AttachmentController` |
 
 Workflow: `OPEN -> IN_PROGRESS -> RESOLVED -> CLOSED`, plus `RESOLVED -> OPEN` for the requester inside seven
 days, which resets the deadline using the current priority. `OPEN -> CLOSED` is never allowed. SLA budgets are
 calendar hours: P1 4 h, P2 24 h, P3 72 h, P4 168 h. No business-hour calendars in the MVP.
 
-Out of scope for this MVP: e-mail notifications, attachments, business-hour SLA, REST/OpenAPI endpoints,
-multi-team routing per category, password self-service, and a hosted production deployment.
+Out of scope for this MVP: e-mail notifications, business-hour SLA, REST/OpenAPI endpoints, multi-team routing
+per category, password self-service, and a hosted production deployment.
 
 ## 4. Architecture and trade-offs
 
@@ -122,7 +123,7 @@ export DB_USER=your-user DB_PASSWORD=your-password
 ```
 
 Configuration is environment-based (`DB_URL`, `DB_USER`, `DB_PASSWORD`, `SERVER_PORT`, `COOKIE_SECURE`,
-`DEMO_SEED`, `DEMO_PASSWORD`); see `.env.example`. Set `DEMO_SEED=false` to start with an empty database.
+`DEMO_SEED`, `DEMO_PASSWORD`, `ATTACHMENT_DIR`); see `.env.example`. Set `DEMO_SEED=false` to start with an empty database.
 
 ## 7. Tests and CI
 
@@ -137,7 +138,7 @@ class gets a fresh database, so Flyway always migrates a clean schema.
 Actual result of the last run on this machine (embedded PostgreSQL 16.16, JDK 21.0.13.1):
 
 ```
-[INFO] Tests run: 28, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 37, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
 ```
 
@@ -149,6 +150,7 @@ Actual result of the last run on this machine (embedded PostgreSQL 16.16, JDK 21
 | TD-A4 | SLA deadlines and overdue report follow the injected clock; reopen policy | 2 |
 | TD-A5 | Missing CSRF token rejected; disabled account cannot access | 5 |
 | TD-A6 | Clean migration + seed + login + ticket resolution | 3 |
+| TD-A7 | Attachments: upload, download, foreign access hidden, executable refused, path in the file name neutralised, 10 MB and 5-file limits | 6 |
 | Unit | Transition policy, SLA policy, CSV sanitising | 11 |
 
 Details, per-test names and the run log are in [`docs/test-report.md`](docs/test-report.md).
@@ -171,6 +173,10 @@ and Docker.
 - Claims use an atomic conditional UPDATE; status changes use `@Version` optimistic locking and write the audit
   entry in the same transaction.
 - The CSV export is admin-only and neutralises formula-leading values.
+- Attachments are accepted only when their own bytes match the allowlist (PNG, JPEG, GIF, WebP, PDF, plain text,
+  CSV, ZIP), so a renamed executable or an HTML page is refused; the browser's content type is never stored or
+  served. Bytes are written outside the web root under a generated name, the display name is reduced to its last
+  path segment, downloads are served with `X-Content-Type-Options: nosniff` and the same 404 rule as the ticket.
 - No secrets in the repository: configuration comes from the environment, `.env` is ignored, and the demo
   password is a published synthetic credential that must be changed for any real use.
 
@@ -184,7 +190,9 @@ Threat model, trust boundaries and known weaknesses: [`docs/threat-model.md`](do
 - SLA budgets are calendar hours; business hours, holidays and time zones per team are not modelled.
 - Pagination and reports are efficient at demo scale; a very large ticket table would need tuned indexes and
   probably a materialised reporting view.
-- No attachments, so no attachment scanning; no REST API, so no OpenAPI document.
+- Attachments are stored on the local disk of the instance and are not virus-scanned; a multi-instance
+  deployment would need shared storage (object storage) instead of a local directory.
+- No REST API, so no OpenAPI document.
 - Single instance: the session lives in memory, so a second instance would need sticky sessions or a shared
   session store.
 - No public hosted instance. `docker compose up --build` is the supported way to run it.

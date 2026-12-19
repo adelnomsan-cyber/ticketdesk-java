@@ -18,6 +18,10 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
   thymeleaf:
     cache: true
   mvc:
@@ -49,6 +53,9 @@ management:
         enabled: true
 
 ticketdesk:
+  attachments:
+    # Attachment bytes live outside the web root; the directory must be writable.
+    dir: ${ATTACHMENT_DIR:data/attachments}
   demo:
     enabled: ${DEMO_SEED:true}
     password: ${DEMO_PASSWORD:TicketDesk#2026}

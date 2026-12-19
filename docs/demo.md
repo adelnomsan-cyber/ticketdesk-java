@@ -14,6 +14,13 @@ The landing page is the requester dashboard with open, resolved and closed count
 SLA deadline are generated on the server; the deadline follows the priority (P1 4 h, P2 24 h, P3 72 h, P4 168 h).
 The ticket opens in the requester view: description, timeline, and only public comments.
 
+## 2b. Attach a file to the ticket
+
+Still as the requester: on the ticket page, **Attachments** -> *Choose file* -> **Attach file**. A screenshot, a log
+file, a PDF or a ZIP is accepted (10 MB, five files per ticket); anything else is refused with a message, because
+the server looks at the bytes instead of trusting the file extension. The file appears in the list with its size,
+the uploader and the time, and the upload is recorded in the audit trail.
+
 ## 3. Claim and resolve as an agent
 
 Sign out, sign in as `agent1@ticketdesk.local`. The queue lists the tickets of the support team with status,
@@ -50,4 +57,7 @@ Sign in as `admin@ticketdesk.local`:
 3. Why the status rules live in a pure class and how the injected `Clock` makes the SLA tests deterministic.
 4. Why the audit entry is written in the same transaction as the change, and what would break otherwise.
 5. How CSRF protection, the session cookie flags and the re-check of the account on every request work together.
-6. What the project deliberately does not do (business-hour SLA, attachments, REST API, multi-instance sessions).
+6. How an upload is checked: why the content type from the browser is not trusted, what the allowlist looks at,
+   why the file name on disk is generated, and why the download runs the ticket check again.
+7. What the project deliberately does not do (business-hour SLA, e-mail notifications, REST API, multi-instance
+   sessions, virus scanning).

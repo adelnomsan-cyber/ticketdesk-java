@@ -8,6 +8,7 @@ import de.ticketdesk.auth.AppUserDetails;
 import de.ticketdesk.tickets.domain.Category;
 import de.ticketdesk.tickets.domain.Priority;
 import de.ticketdesk.tickets.domain.Ticket;
+import de.ticketdesk.tickets.persistence.AttachmentRepository;
 import de.ticketdesk.tickets.persistence.CategoryRepository;
 import de.ticketdesk.tickets.persistence.CommentRepository;
 import de.ticketdesk.tickets.persistence.TicketRepository;
@@ -50,6 +51,9 @@ public abstract class AbstractIntegrationTest {
     protected CommentRepository commentRepository;
 
     @Autowired
+    protected AttachmentRepository attachmentRepository;
+
+    @Autowired
     protected AuditEventRepository auditEventRepository;
 
     @Autowired
@@ -63,6 +67,7 @@ public abstract class AbstractIntegrationTest {
 
     @BeforeEach
     protected void cleanTicketData() {
+        jdbc.execute("delete from ticket_attachments");
         jdbc.execute("delete from comments");
         jdbc.execute("delete from audit_events");
         jdbc.execute("delete from tickets");

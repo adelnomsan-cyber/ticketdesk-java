@@ -7,11 +7,13 @@ import de.ticketdesk.auth.AppUserDetails;
 import de.ticketdesk.common.ConflictException;
 import de.ticketdesk.common.InvalidInputException;
 import de.ticketdesk.common.ResourceNotFoundException;
+import de.ticketdesk.tickets.domain.Attachment;
 import de.ticketdesk.tickets.domain.Category;
 import de.ticketdesk.tickets.domain.Comment;
 import de.ticketdesk.tickets.domain.CommentVisibility;
 import de.ticketdesk.tickets.domain.Ticket;
 import de.ticketdesk.tickets.domain.TicketStatus;
+import de.ticketdesk.tickets.persistence.AttachmentRepository;
 import de.ticketdesk.tickets.persistence.CategoryRepository;
 import de.ticketdesk.tickets.persistence.CommentRepository;
 import de.ticketdesk.tickets.persistence.TicketRepository;
@@ -44,6 +46,7 @@ public class TicketService {
 
     private final TicketRepository tickets;
     private final CommentRepository comments;
+    private final AttachmentRepository attachments;
     private final CategoryRepository categories;
     private final UserRepository users;
     private final TeamRepository teams;
@@ -53,13 +56,15 @@ public class TicketService {
     private final String defaultTeamName;
     private final Duration reopenWindow;
 
-    public TicketService(TicketRepository tickets, CommentRepository comments, CategoryRepository categories,
+    public TicketService(TicketRepository tickets, CommentRepository comments, AttachmentRepository attachments,
+                         CategoryRepository categories,
                          UserRepository users, TeamRepository teams, MembershipRepository memberships,
                          AuditService audit, Clock clock,
                          @Value("${ticketdesk.tickets.default-team:Service Desk}") String defaultTeamName,
                          @Value("${ticketdesk.sla.reopen-window-days:7}") long reopenWindowDays) {
         this.tickets = tickets;
         this.comments = comments;
+        this.attachments = attachments;
         this.categories = categories;
         this.users = users;
         this.teams = teams;
@@ -190,8 +195,9 @@ public class TicketService {
         List<Comment> visibleComments = actor.role() == Role.REQUESTER
             ? comments.findByTicketIdAndVisibilityOrderByCreatedAtAsc(ticketId, CommentVisibility.PUBLIC)
             : comments.findByTicketIdOrderByCreatedAtAsc(ticketId);
+        List<Attachment> files = attachments.findByTicketIdOrderByCreatedAtAsc(ticketId);
         List<AuditEvent> trail = actor.role() == Role.REQUESTER ? List.of() : audit.forTicket(ticketId);
-        return new TicketDetail(ticket, visibleComments, trail, availableTransitions(ticket, actor));
+        return new TicketDetail(ticket, visibleComments, files, trail, availableTransitions(ticket, actor));
     }
 
     @Transactional(readOnly = true)
@@ -238,6 +244,11 @@ public class TicketService {
         if (actor.role() != Role.AGENT && actor.role() != Role.ADMIN) {
             throw new ResourceNotFoundException("Unknown ticket.");
         }
+    }
+
+    /** The same visibility rule as {@link #detail}, exposed for the attachment endpoints. */
+    public Ticket requireVisible(UUID ticketId, AppUserDetails actor) {
+        return loadVisible(ticketId, actor);
     }
 
     /**

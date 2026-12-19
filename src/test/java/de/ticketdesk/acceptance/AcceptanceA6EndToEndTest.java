@@ -41,8 +41,8 @@ class AcceptanceA6EndToEndTest extends AbstractIntegrationTest {
     @Test
     @DisplayName("TD-A6 the migrations run on an empty database and seed the demo accounts")
     void migrationsAndSeedAccounts() {
-        assertThat(flyway.info().applied()).hasSize(2);
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("2");
+        assertThat(flyway.info().applied()).hasSize(3);
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("3");
         assertThat(userRepository.count()).isGreaterThanOrEqualTo(6);
         assertThat(userRepository.findByEmail("admin@ticketdesk.local")).isPresent();
         assertThat(userRepository.findByEmail("agent1@ticketdesk.local")).isPresent();

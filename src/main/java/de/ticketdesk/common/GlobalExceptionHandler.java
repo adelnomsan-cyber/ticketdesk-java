@@ -5,6 +5,7 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.ModelAndView;
 
 /** Maps domain failures to honest HTTP status codes and a small error page. */
@@ -38,6 +39,14 @@ public class GlobalExceptionHandler {
         view.addObject("status", status.value());
         view.addObject("title", title);
         view.addObject("message", message == null ? status.getReasonPhrase() : message);
+        return view;
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ModelAndView uploadTooLarge(MaxUploadSizeExceededException ex) {
+        ModelAndView view = errorView(HttpStatus.PAYLOAD_TOO_LARGE, "File too large",
+            "Attachments may not be larger than 10 MB.");
+        view.setStatus(HttpStatus.PAYLOAD_TOO_LARGE);
         return view;
     }
 

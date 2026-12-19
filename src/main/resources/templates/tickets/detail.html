@@ -26,6 +26,30 @@
             </div>
 
             <div class="td-card p-3 mb-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h2 class="h6 text-muted text-uppercase mb-0">Attachments</h2>
+                    <span class="text-muted small" th:if="${#lists.isEmpty(detail.attachments)}">Nothing attached yet</span>
+                </div>
+                <ul class="list-unstyled mt-2 mb-3 td-attachment-list" th:unless="${#lists.isEmpty(detail.attachments)}">
+                    <li class="d-flex flex-wrap gap-2 align-items-baseline py-1" th:each="a : ${detail.attachments}">
+                        <a th:href="@{/tickets/{id}/attachments/{aid}(id=${detail.ticket.id},aid=${a.id})}"
+                           th:text="${a.originalFilename}" target="_blank" rel="noopener">file.png</a>
+                        <span class="td-when" th:text="${@fmt.fileSize(a.byteSize)}">12 KB</span>
+                        <span class="td-when"
+                              th:text="'by ' + ${a.uploader.displayName} + ' - ' + ${@fmt.ts(a.createdAt)}">by</span>
+                    </li>
+                </ul>
+                <form th:action="@{/tickets/{id}/attachments(id=${detail.ticket.id})}" method="post"
+                      enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-center">
+                    <input class="form-control form-control-sm td-file-input" type="file" name="file" required
+                           aria-label="File to attach"
+                           accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.csv,.log,.zip"/>
+                    <button class="btn btn-sm btn-outline-primary" type="submit">Attach file</button>
+                    <span class="text-muted small">PNG, JPEG, GIF, WebP, PDF, text, CSV or ZIP. Up to 10 MB, 5 per ticket.</span>
+                </form>
+            </div>
+
+            <div class="td-card p-3 mb-3">
                 <h2 class="h6 text-muted text-uppercase">Timeline</h2>
                 <p class="text-muted" th:if="${#lists.isEmpty(detail.comments)}">No comments yet.</p>
                 <ul class="td-timeline mt-2" th:unless="${#lists.isEmpty(detail.comments)}">

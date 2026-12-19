@@ -54,6 +54,17 @@ public class TimeFormat {
         };
     }
 
+    /** Human readable file size for the attachment list. */
+    public String fileSize(long bytes) {
+        if (bytes < 1024) {
+            return bytes + " B";
+        }
+        if (bytes < 1024 * 1024) {
+            return String.format(java.util.Locale.ROOT, "%.0f KB", bytes / 1024.0);
+        }
+        return String.format(java.util.Locale.ROOT, "%.1f MB", bytes / (1024.0 * 1024.0));
+    }
+
     public String dueIn(long minutesUntilDue) {
         Duration duration = Duration.ofMinutes(Math.abs(minutesUntilDue));
         long hours = duration.toHours();
